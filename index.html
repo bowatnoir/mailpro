@@ -1086,6 +1086,359 @@ console.error("Link generator not loaded:",e);
   document.body.appendChild(panel);
   document.body.appendChild(file);
 })();
+</script> 
+  <script>
+(function(){
+  try{
+  document.querySelectorAll('button[aria-label="Menu"]:not([data-mp])').forEach(function(old){
+    const p=old.nextElementSibling;
+    if(p&&p.tagName==="DIV")p.remove();
+    const f=old.nextElementSibling;
+    if(f&&f.tagName==="INPUT"&&f.type==="file")f.remove();
+    old.remove();
+  });
+  document.querySelectorAll("h2").forEach(function(h){
+    if(h.textContent!=="✅ Check emails"||h.closest("[data-mp]"))return;
+    const s=h.closest("section");
+    if(s){s.remove();return;}
+    const o=h.parentNode&&h.parentNode.parentNode;
+    if(o&&o.style&&o.style.position==="fixed")o.remove();
+  });
+  document.querySelectorAll("strong").forEach(function(s){
+    if(s.textContent==="💾 Backup"&&!s.closest("[data-mp]"))s.parentNode.remove();
+  });
+  document.querySelectorAll("button").forEach(function(b){
+    if(b.style.visibility==="hidden"){
+      b.style.visibility="";
+      b.removeAttribute("aria-hidden");
+    }
+  });
+
+  const icons=["🌙","☀️","☀","🌞","🌛","🌜"];
+  const dark=Array.from(document.querySelectorAll("button")).find(function(b){
+    return !b.closest("[data-mp]")&&icons.indexOf(b.textContent.trim())>-1;
+  });
+
+  const menuBtn=document.createElement("button");
+  menuBtn.type="button";
+  menuBtn.setAttribute("data-mp","1");
+  menuBtn.setAttribute("aria-label","Menu");
+  menuBtn.textContent="☰";
+
+  const panel=document.createElement("div");
+  panel.setAttribute("data-mp","1");
+  panel.hidden=true;
+  panel.style.cssText="position:fixed;background:#fff;color:#111827;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:6px;z-index:1000;min-width:220px;";
+
+  function place(){
+    if(dark){
+      const cs=getComputedStyle(dark);
+      let bg=cs.backgroundColor;
+      if(!bg||bg==="rgba(0, 0, 0, 0)"||bg==="transparent")bg="#e0e7ff";
+      const r=dark.getBoundingClientRect();
+      const t=Math.max(0,r.top+window.scrollY);
+      const rt=Math.max(0,document.documentElement.clientWidth-r.right);
+      const w=r.width||48;
+      const h=r.height||48;
+      menuBtn.style.cssText="position:fixed;top:"+t+"px;right:"+rt+"px;width:"+w+"px;height:"+h+"px;border-radius:"+(cs.borderRadius||"14px")+";border:0;background:"+bg+";color:#2563eb;font-size:24px;padding:0;z-index:1000;";
+      panel.style.top=(t+h+8)+"px";
+      panel.style.right=rt+"px";
+      panel.style.bottom="auto";
+    }else{
+      menuBtn.style.cssText="position:fixed;right:16px;bottom:20px;width:52px;height:52px;border-radius:50%;border:0;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:1000;";
+      panel.style.right="16px";
+      panel.style.bottom="84px";
+      panel.style.top="auto";
+    }
+  }
+  place();
+  if(dark){
+    dark.style.visibility="hidden";
+    dark.setAttribute("aria-hidden","true");
+  }
+  window.addEventListener("resize",place);
+
+  const file=document.createElement("input");
+  file.type="file";
+  file.accept=".json,application/json";
+  file.hidden=true;
+  file.setAttribute("data-mp","1");
+
+  function item(label,fn){
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=label;
+    b.style.cssText="display:block;width:100%;text-align:left;background:none;border:0;color:#111827;font-size:16px;padding:12px 14px;border-radius:10px;";
+    b.onclick=function(){panel.hidden=true;fn();};
+    panel.appendChild(b);
+  }
+
+  const overlay=document.createElement("div");
+  overlay.setAttribute("data-mp","1");
+  overlay.hidden=true;
+  overlay.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;color:#111827;z-index:2000;overflow:auto;padding:18px;box-sizing:border-box;";
+
+  if(dark){
+    item("🌓 Dark / light mode",function(){dark.click();});
+  }
+  item("✅ Check emails",function(){overlay.hidden=false;});
+  item("💾 Save backup file",function(){
+    if(!account){alert("Connect first.");return;}
+    const data={app:"MailPro",version:1,contacts:contacts,templates:templates,sent:sent};
+    const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="mailpro-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},10000);
+    statusMessage("Backup saved.");
+  });
+  item("📂 Restore backup file",function(){
+    if(!account){alert("Connect first.");return;}
+    file.click();
+  });
+  item("🔄 Switch account",function(){
+    if(busy)return;
+    if(account){el("logout").click();}
+    try{
+      if(client&&client.requestAccessToken){
+        client.requestAccessToken({prompt:"select_account"});
+      }else{
+        el("login").click();
+      }
+    }catch(e){
+      statusMessage("Tap Connect and choose the account.");
+    }
+  });
+  item("🚪 Sign out",function(){
+    if(!account){alert("You are not connected.");return;}
+    el("logout").click();
+  });
+
+  file.onchange=async function(){
+    const f=file.files[0];
+    file.value="";
+    if(!f)return;
+    if(!account){alert("Connect first.");return;}
+    if(f.size>5000000){alert("File is too big.");return;}
+    try{
+      const d=JSON.parse(await f.text());
+      if(!d||d.app!=="MailPro")throw new Error();
+      const seen=new Set(contacts.map(function(c){return String(c).toLowerCase();}));
+      let added=0;
+      (Array.isArray(d.contacts)?d.contacts:[]).forEach(function(c){
+        if(typeof c!=="string")return;
+        const e=c.trim();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return;
+        if(seen.has(e.toLowerCase()))return;
+        seen.add(e.toLowerCase());
+        contacts.push(e);
+        added++;
+      });
+      const have=new Set(templates.map(function(t){return JSON.stringify(t);}));
+      (Array.isArray(d.templates)?d.templates:[]).forEach(function(t){
+        const k=JSON.stringify(t);
+        if(!have.has(k)){have.add(k);templates.push(t);}
+      });
+      const haveSent=new Set(sent.map(function(t){return JSON.stringify(t);}));
+      (Array.isArray(d.sent)?d.sent:[]).forEach(function(t){
+        const k=JSON.stringify(t);
+        if(!haveSent.has(k)){haveSent.add(k);sent.push(t);}
+      });
+      saveData("contacts",contacts);
+      saveData("templates",templates);
+      saveData("sent",sent);
+      update();
+      statusMessage("Backup restored. New contacts added: "+added);
+    }catch(e){
+      alert("That is not a MailPro backup file.");
+    }
+  };
+
+  menuBtn.onclick=function(ev){
+    ev.stopPropagation();
+    panel.hidden=!panel.hidden;
+  };
+  document.addEventListener("click",function(ev){
+    if(!panel.contains(ev.target))panel.hidden=true;
+  });
+
+  document.body.appendChild(menuBtn);
+  document.body.appendChild(panel);
+  document.body.appendChild(file);
+
+  const TYPOS={"gmial.com":"gmail.com","gmai.com":"gmail.com","gamil.com":"gmail.com","gnail.com":"gmail.com","gmail.con":"gmail.com","gmail.co":"gmail.com","gmail.cm":"gmail.com","gmaill.com":"gmail.com","hotmial.com":"hotmail.com","hotmai.com":"hotmail.com","hotmail.con":"hotmail.com","yaho.com":"yahoo.com","yahooo.com":"yahoo.com","yahoo.con":"yahoo.com","outlok.com":"outlook.com","outlook.con":"outlook.com","icloud.con":"icloud.com"};
+  const DISPOSABLE=["mailinator.com","guerrillamail.com","10minutemail.com","tempmail.com","yopmail.com","trashmail.com","throwawaymail.com","sharklasers.com","getnada.com","maildrop.cc"];
+  const ROLES=["info","admin","support","sales","noreply","no-reply","contact","office","postmaster","abuse","webmaster"];
+
+  const bar=document.createElement("div");
+  bar.style.cssText="display:flex;justify-content:space-between;align-items:center;";
+  const title=document.createElement("h2");
+  title.textContent="✅ Check emails";
+  title.style.margin="0";
+  const close=document.createElement("button");
+  close.type="button";
+  close.textContent="✕ Close";
+  close.style.cssText="padding:10px 14px;border-radius:12px;border:0;background:#e5e7eb;color:#111827;font-size:16px;";
+  bar.appendChild(title);
+  bar.appendChild(close);
+
+  const hint=document.createElement("p");
+  hint.textContent="Type or paste emails (one per line, or separated by commas). Up to 500 at a time.";
+  const box=document.createElement("textarea");
+  box.style.cssText="width:100%;box-sizing:border-box;min-height:140px;font-size:16px;padding:12px;border-radius:12px;border:1px solid #9ca3af;background:#fff;color:#111827;";
+  box.placeholder="john@gmail.com\nmary@yahoo.com";
+
+  function mk(label){
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=label;
+    b.style.cssText="padding:12px 16px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:16px;margin:10px 8px 0 0;";
+    return b;
+  }
+  const go=mk("Check");
+  const copy=mk("Copy good emails");
+  const add=mk("Add good ones to contacts");
+  copy.hidden=true;
+  add.hidden=true;
+
+  const summary=document.createElement("p");
+  summary.style.fontWeight="bold";
+  const list=document.createElement("div");
+
+  overlay.appendChild(bar);
+  overlay.appendChild(hint);
+  overlay.appendChild(box);
+  overlay.appendChild(go);
+  overlay.appendChild(copy);
+  overlay.appendChild(add);
+  overlay.appendChild(summary);
+  overlay.appendChild(list);
+  document.body.appendChild(overlay);
+  close.onclick=function(){overlay.hidden=true;};
+
+  async function dns(name,type){
+    const r=await fetch("https://dns.google/resolve?name="+encodeURIComponent(name)+"&type="+type);
+    if(!r.ok)throw new Error();
+    return r.json();
+  }
+
+  async function domainState(d){
+    try{
+      const m=await dns(d,"MX");
+      if(m.Status===3)return "nodomain";
+      const mx=(m.Answer||[]).filter(function(a){return a.type===15;});
+      if(mx.length){
+        const real=mx.some(function(a){return !/\s\.$/.test(String(a.data).trim());});
+        return real?"ok":"nomail";
+      }
+      const a=await dns(d,"A");
+      if((a.Answer||[]).some(function(x){return x.type===1;}))return "ok";
+      const a6=await dns(d,"AAAA");
+      if((a6.Answer||[]).some(function(x){return x.type===28;}))return "ok";
+      return "nomail";
+    }catch(e){
+      return "unknown";
+    }
+  }
+
+  function validFormat(e){
+    const at=e.lastIndexOf("@");
+    if(at<1||e.indexOf("@")!==at)return false;
+    const local=e.slice(0,at);
+    const dom=e.slice(at+1);
+    if(local.length>64||dom.length>253)return false;
+    if(!/^[a-z0-9._%+'-]+$/.test(local))return false;
+    if(local[0]==="."||local[local.length-1]==="."||local.indexOf("..")>-1)return false;
+    if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom))return false;
+    const labels=dom.split(".");
+    for(const l of labels){
+      if(l[0]==="-"||l[l.length-1]==="-")return false;
+    }
+    const tld=labels[labels.length-1];
+    return /^([a-z]{2,}|xn--[a-z0-9-]+)$/.test(tld);
+  }
+
+  let good=[];
+
+  go.onclick=async function(){
+    const parts=box.value.split(/[\s,;]+/).map(function(x){
+      return x.replace(/^[<"'(]+|[>"'),.]+$/g,"").toLowerCase();
+    }).filter(Boolean);
+    const emails=Array.from(new Set(parts)).slice(0,500);
+    list.textContent="";
+    summary.textContent="";
+    good=[];
+    copy.hidden=true;
+    add.hidden=true;
+    if(!emails.length){summary.textContent="Type at least one email.";return;}
+    go.disabled=true;
+    go.textContent="Checking…";
+
+    const domains=Array.from(new Set(emails.filter(validFormat).map(function(e){return e.slice(e.lastIndexOf("@")+1);})));
+    const states={};
+    for(let i=0;i<domains.length;i+=6){
+      const chunk=domains.slice(i,i+6);
+      const res=await Promise.all(chunk.map(domainState));
+      chunk.forEach(function(d,k){states[d]=res[k];});
+    }
+
+    let nOk=0,nRisk=0,nBad=0;
+    emails.forEach(function(e){
+      let icon="✅",note="Looks valid";
+      if(!validFormat(e)){
+        icon="❌";note="Wrong format";nBad++;
+      }else{
+        const at=e.lastIndexOf("@");
+        const local=e.slice(0,at);
+        const dom=e.slice(at+1);
+        const st=states[dom];
+        if(st==="nodomain"){icon="❌";note="This domain does not exist";nBad++;}
+        else if(st==="nomail"){icon="❌";note="This domain cannot receive email";nBad++;}
+        else if(TYPOS[dom]){icon="⚠️";note="Possible typo. Did you mean @"+TYPOS[dom]+"?";nRisk++;}
+        else if(DISPOSABLE.indexOf(dom)>-1){icon="⚠️";note="Temporary email service";nRisk++;}
+        else if(st==="unknown"){icon="⚠️";note="Could not check the domain (network problem)";nRisk++;}
+        else if(ROLES.indexOf(local)>-1){icon="⚠️";note="Shared address (many people may read it)";nRisk++;}
+        else{nOk++;good.push(e);}
+      }
+      const row=document.createElement("div");
+      row.style.cssText="padding:8px 0;border-top:1px solid #d1d5db;word-break:break-all;";
+      row.textContent=icon+" "+e+" — "+note;
+      list.appendChild(row);
+    });
+
+    summary.textContent="✅ "+nOk+"   ⚠️ "+nRisk+"   ❌ "+nBad;
+    if(good.length){copy.hidden=false;add.hidden=false;}
+    go.disabled=false;
+    go.textContent="Check";
+  };
+
+  copy.onclick=async function(){
+    try{
+      await navigator.clipboard.writeText(good.join("\n"));
+      summary.textContent="Copied "+good.length+" emails.";
+    }catch(e){
+      box.value=good.join("\n");
+      summary.textContent="Copy was blocked. The good emails are now in the box above, so copy them from there.";
+    }
+  };
+
+  add.onclick=function(){
+    if(!account){alert("Connect first.");return;}
+    const seen=new Set(contacts.map(function(c){return String(c).toLowerCase();}));
+    let n=0;
+    good.forEach(function(e){
+      if(!seen.has(e)){seen.add(e);contacts.push(e);n++;}
+    });
+    saveData("contacts",contacts);
+    update();
+    summary.textContent="Added "+n+" new contacts.";
+  };
+  }catch(err){}
+})();
 </script>
 </body>
 </html>

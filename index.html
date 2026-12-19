@@ -1439,6 +1439,109 @@ console.error("Link generator not loaded:",e);
   };
   }catch(err){}
 })();
+</script> 
+  <script>
+(function(){
+  try{
+    const KEY="mp_done";
+    function load(){
+      try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}
+    }
+    function bucket(){
+      const d=load();
+      return new Set((account&&d[account])||[]);
+    }
+    function store(set){
+      if(!account)return;
+      const d=load();
+      d[account]=Array.from(set);
+      try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
+    }
+    function emailOf(a){
+      const h=a.getAttribute("href")||"";
+      try{
+        if(h.indexOf("https://mail.google.com/mail/?view=cm")===0){
+          const m=h.match(/[?&]to=([^&]+)/);
+          return m?decodeURIComponent(m[1]).toLowerCase():"";
+        }
+        if(h.indexOf("mailto:")===0){
+          return decodeURIComponent(h.slice(7).split("?")[0]).toLowerCase();
+        }
+      }catch(e){}
+      return "";
+    }
+    const SEL='a[href^="https://mail.google.com/mail/?view=cm"],a[href^="mailto:"]';
+    function mark(a){
+      let row=a.parentElement;
+      if(!row||row.querySelectorAll(SEL).length>2)row=a;
+      if(row.dataset.mpDone)return;
+      row.dataset.mpDone="1";
+      row.style.opacity=".5";
+      if(row.textContent.indexOf("✓")===-1){
+        row.insertBefore(document.createTextNode("✓ "),row.firstChild);
+      }
+    }
+    function apply(){
+      if(!account)return;
+      const done=bucket();
+      document.querySelectorAll(SEL).forEach(function(a){
+        const e=emailOf(a);
+        if(e&&done.has(e))mark(a);
+      });
+    }
+    let timer=null;
+    new MutationObserver(function(){
+      clearTimeout(timer);
+      timer=setTimeout(apply,200);
+    }).observe(document.body,{childList:true,subtree:true});
+
+    document.addEventListener("click",function(ev){
+      const a=ev.target.closest&&ev.target.closest("a");
+      if(!a||!account)return;
+      const e=emailOf(a);
+      if(!e)return;
+      const done=bucket();
+      done.add(e);
+      store(done);
+      mark(a);
+    },true);
+
+    const mb=document.querySelector('button[data-mp][aria-label="Menu"]');
+    const panel=mb&&mb.nextElementSibling;
+    if(panel){
+      function item(label,fn){
+        const b=document.createElement("button");
+        b.type="button";
+        b.textContent=label;
+        b.style.cssText="display:block;width:100%;text-align:left;background:none;border:0;color:#111827;font-size:16px;padding:12px 14px;border-radius:10px;";
+        b.onclick=function(){panel.hidden=true;fn();};
+        panel.appendChild(b);
+      }
+      item("✓ Mark first links as sent",function(){
+        if(!account){alert("Connect first.");return;}
+        const n=parseInt(prompt("How many of the first links did you already send?"),10);
+        if(!n||n<1)return;
+        const seen=new Set();
+        const order=[];
+        document.querySelectorAll('a[href^="https://mail.google.com/mail/?view=cm"]').forEach(function(a){
+          const e=emailOf(a);
+          if(e&&!seen.has(e)){seen.add(e);order.push(e);}
+        });
+        if(!order.length){alert("Make the links first.");return;}
+        const done=bucket();
+        order.slice(0,n).forEach(function(e){done.add(e);});
+        store(done);
+        apply();
+      });
+      item("↩ Clear all ✓ marks",function(){
+        if(!account)return;
+        if(!confirm("Clear all saved ✓ marks?"))return;
+        store(new Set());
+        location.reload();
+      });
+    }
+  }catch(err){}
+})();
 </script>
 </body>
 </html>

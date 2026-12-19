@@ -760,6 +760,74 @@ statusMessage("Reconnect Gmail to continue.",true);
 
 update();
 </script>
+<script>
+(function(){
+try{
+const sel=document.getElementById("contacts");
+if(!sel)return;
 
+const box=document.createElement("div");
+box.style.margin="14px 0";
+box.innerHTML='<label style="display:block;font-weight:700;margin-bottom:8px">📥 Import contacts (CSV or TXT)</label><input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain"><div id="csvMsg" style="margin-top:8px;font-size:14px"></div>';
+sel.insertAdjacentElement("afterend",box);
+
+const fileInput=document.getElementById("csvFile");
+const msg=document.getElementById("csvMsg");
+
+fileInput.onchange=()=>{
+const file=fileInput.files[0];
+if(!file)return;
+
+if(typeof connected!=="function"||!connected()){
+alert("Connect Gmail first.");
+fileInput.value="";
+return;
+}
+
+if(file.size>1000000){
+msg.textContent="File is too large (max 1 MB).";
+fileInput.value="";
+return;
+}
+
+const reader=new FileReader();
+
+reader.onload=()=>{
+try{
+const lines=String(reader.result).split(/\r?\n/);
+const pattern=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const existing=new Set(contacts.map(c=>String(c).toLowerCase()));
+let added=0,duplicates=0,skipped=0;
+
+for(const line of lines){
+if(!line.trim())continue;
+const found=line.match(pattern);
+if(!found){skipped++;continue;}
+const email=found[0].toLowerCase();
+if(existing.has(email)){duplicates++;continue;}
+if(added>=1000)break;
+existing.add(email);
+contacts.push(email);
+added++;
+}
+
+saveData("contacts",contacts);
+update();
+
+msg.textContent="Added "+added+", duplicates skipped "+duplicates+", lines without a valid email "+skipped+" (the header row counts as one).";
+}catch(e){
+msg.textContent="Import failed: "+e.message;
+}
+fileInput.value="";
+};
+
+reader.onerror=()=>{msg.textContent="Could not read the file.";};
+reader.readAsText(file);
+};
+}catch(e){
+console.error("CSV import not loaded:",e);
+}
+})();
+</script>
 </body>
 </html>

@@ -828,6 +828,106 @@ reader.readAsText(file);
 console.error("CSV import not loaded:",e);
 }
 })();
+</script> <script>
+(function(){
+try{
+const anchor=[...document.querySelectorAll("button")].find(b=>/send email/i.test(b.textContent))||document.getElementById("message");
+if(!anchor)return;
+
+const box=document.createElement("div");
+box.style.cssText="margin:16px 0";
+const btnStyle="display:block;width:100%;margin:8px 0;padding:14px 18px;border:0;border-radius:16px;background:#e0e7ff;color:#3730a3;font-weight:700;font-size:16px";
+box.innerHTML=
+'<button type="button" id="linkOne" style="'+btnStyle+'">🔗 Link for the recipient above</button>'+
+'<button type="button" id="linkAll" style="'+btnStyle+'">🔗 Links for all saved contacts</button>'+
+'<div id="linkMsg" style="margin:8px 0;font-size:14px"></div>'+
+'<div id="linkList" style="max-height:360px;overflow:auto"></div>';
+anchor.insertAdjacentElement("afterend",box);
+
+const msg=document.getElementById("linkMsg");
+const list=document.getElementById("linkList");
+const enc=encodeURIComponent;
+const valid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function build(emails){
+list.innerHTML="";
+const subject=document.getElementById("subject").value.trim();
+const body=document.getElementById("message").value;
+
+if(!subject||!body.trim()){
+msg.textContent="Write your subject and message first.";
+return;
+}
+if(!emails.length){
+msg.textContent="No valid email addresses found.";
+return;
+}
+
+const test="https://mail.google.com/mail/?view=cm&fs=1&to="+enc(emails[0])+"&su="+enc(subject)+"&body="+enc(body);
+if(test.length>2000){
+msg.textContent="Your message is too long for links ("+body.length+" characters). Shorten it and try again.";
+return;
+}
+
+msg.textContent=emails.length+" link(s) ready. Tap one, press Send in Gmail, then come back.";
+
+emails.forEach((email,i)=>{
+const row=document.createElement("div");
+row.style.cssText="padding:10px 0;border-bottom:1px solid #e5e7eb;word-break:break-all";
+
+const label=document.createElement("div");
+label.style.fontWeight="600";
+label.textContent=(i+1)+". "+email;
+row.appendChild(label);
+
+const gmail=document.createElement("a");
+gmail.href="https://mail.google.com/mail/?view=cm&fs=1&to="+enc(email)+"&su="+enc(subject)+"&body="+enc(body);
+gmail.target="_blank";
+gmail.rel="noopener";
+gmail.textContent="✉️ Gmail";
+gmail.style.cssText="margin-right:18px;color:#2563eb;font-weight:700";
+
+const mail=document.createElement("a");
+mail.href="mailto:"+email+"?subject="+enc(subject)+"&body="+enc(body);
+mail.textContent="📱 Mail app";
+mail.style.cssText="color:#2563eb;font-weight:700";
+
+const mark=()=>{
+row.style.opacity="0.45";
+if(!label.textContent.startsWith("✓"))label.textContent="✓ "+label.textContent;
+};
+gmail.addEventListener("click",mark);
+mail.addEventListener("click",mark);
+
+row.appendChild(gmail);
+row.appendChild(mail);
+list.appendChild(row);
+});
+}
+
+document.getElementById("linkOne").onclick=()=>{
+const typed=document.getElementById("to").value.trim().toLowerCase();
+if(!valid.test(typed)){
+msg.textContent="Enter a valid recipient email first.";
+list.innerHTML="";
+return;
+}
+build([typed]);
+};
+
+document.getElementById("linkAll").onclick=()=>{
+const seen=new Set();
+const emails=[];
+(typeof contacts!=="undefined"?contacts:[]).forEach(c=>{
+const e=String(c).trim().toLowerCase();
+if(valid.test(e)&&!seen.has(e)){seen.add(e);emails.push(e);}
+});
+build(emails);
+};
+}catch(e){
+console.error("Link generator not loaded:",e);
+}
+})();
 </script>
 </body>
 </html>

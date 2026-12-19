@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>MailPro</title>
+
+<script src="https://accounts.google.com/gsi/client"
+async defer></script>
+
+<style>
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#f1f5f9;
+color:#172033;
+}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+background:white;
+padding:20px;
+border-bottom:1px solid #e2e8f0;
+}
+
+.logo{
+font-size:26px;
+font-weight:bold;
+color:#2563eb;
+}
+
+main{
+max-width:700px;
+margin:auto;
+padding:16px;
+}
+
+.banner{
+background:linear-gradient(135deg,#2563eb,#4338ca);
+color:white;
+padding:24px;
+border-radius:22px;
+margin-bottom:18px;
+}
+
+.banner h2{
+margin-top:0;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:20px;
+margin-bottom:18px;
+box-shadow:0 4px 20px #00000008;
+}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:10px;
+margin-bottom:18px;
+}
+
+.stat{
+background:white;
+border-radius:16px;
+padding:18px 5px;
+text-align:center;
+font-size:13px;
+}
+
+.stat strong{
+display:block;
+font-size:28px;
+color:#2563eb;
+margin-bottom:6px;
+}
+
+input,textarea,select{
+width:100%;
+padding:14px;
+border:1px solid #dbe2ec;
+border-radius:12px;
+background:#f8fafc;
+font-size:16px;
+margin-top:7px;
+margin-bottom:15px;
+font-family:inherit;
+}
+
+textarea{
+min-height:190px;
+resize:vertical;
+line-height:1.6;
+}
+
+label{
+font-weight:bold;
+font-size:14px;
+}
+
+button{
+border:none;
+border-radius:12px;
+padding:13px 16px;
+background:#2563eb;
+color:white;
+font-weight:bold;
+font-size:14px;
+cursor:pointer;
+}
+
+button:disabled{
+opacity:.5;
+cursor:not-allowed;
+}
+
+.google{
+background:white;
+color:#2563eb;
+}
+
+.send{
+width:100%;
+padding:17px;
+font-size:17px;
+background:linear-gradient(135deg,#2563eb,#4338ca);
+margin-top:15px;
+}
+
+.secondary{
+background:#e0e7ff;
+color:#3730a3;
+}
+
+.row{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+margin-bottom:16px;
+}
+
+#status{
+margin-top:15px;
+font-size:14px;
+overflow-wrap:anywhere;
+}
+
+#account{
+overflow-wrap:anywhere;
+}
+
+.history{
+padding:14px 0;
+border-bottom:1px solid #dbe2ec;
+overflow-wrap:anywhere;
+}
+
+footer{
+text-align:center;
+padding:20px;
+color:#64748b;
+font-size:13px;
+}
+
+body.dark{
+background:#0f172a;
+color:white;
+}
+
+.dark header,
+.dark .card,
+.dark .stat{
+background:#1e293b;
+}
+
+.dark input,
+.dark textarea,
+.dark select{
+background:#0f172a;
+color:white;
+border-color:#475569;
+}
+
+.dark .logo,
+.dark .stat strong{
+color:#93c5fd;
+}
+
+[hidden]{
+display:none!important;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">✉ MailPro</div>
+<button class="secondary" id="theme">🌙</button>
+</header>
+
+<main>
+
+<div class="banner">
+<h2>Welcome to MailPro</h2>
+<p id="account">Connect your Gmail account</p>
+
+<button class="google" id="login">
+Connect with Google
+</button>
+
+<button class="google" id="logout" hidden>
+Sign out
+</button>
+</div>
+
+<div class="stats">
+
+<div class="stat">
+<strong id="sentCount">0</strong>
+Sent
+</div>
+
+<div class="stat">
+<strong id="contactCount">0</strong>
+Contacts
+</div>
+
+<div class="stat">
+<strong id="templateCount">0</strong>
+Templates
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>✏️ Compose Email</h2>
+
+<form id="composer">
+
+<label>Saved contacts</label>
+
+<select id="contacts">
+<option value="">Choose contact</option>
+</select>
+
+<label>Recipient email</label>
+
+<input type="email" id="to"
+placeholder="example@gmail.com"
+required>
+
+<div class="row">
+<button type="button" class="secondary"
+id="saveContact">+ Save Contact</button>
+</div>
+
+<label>Templates</label>
+
+<select id="templates">
+<option value="">Choose template</option>
+</select>
+
+<label>Subject</label>
+
+<input id="subject"
+placeholder="Enter subject"
+maxlength="150" required>
+
+<label>Message</label>
+
+<textarea id="message"
+placeholder="Write your message here..."
+required></textarea>
+
+<div class="row">
+<button type="button" class="secondary"
+id="saveTemplate">💾 Save Template</button>
+
+<button type="reset" class="secondary">
+Clear
+</button>
+</div>
+
+<label>📎 Attachment</label>
+
+<input type="file" id="file">
+
+<small>Maximum file size: 10 MB</small>
+
+<button type="submit" class="send"
+id="send" disabled>
+✈ Send Email
+</button>
+
+<div id="status" role="status"></div>
+
+</form>
+
+</div>
+
+<div class="card">
+<h2>📨 Sent History</h2>
+<div id="history">No emails sent yet.</div>
+</div>
+
+</main>
+
+<footer>
+MailPro • Personal Email Dashboard
+</footer>
+
+<script>
+const CLIENT_ID =
+"YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+
+const el = id => document.getElementById(id);
+
+let token = null;
+let expiry = 0;
+let account = null;
+let client = null;
+let contacts = [];
+let templates = [];
+let sent = [];
+let busy = false;
+
+function statusMessage(text,error=false){
+el("status").textContent=text;
+el("status").style.color=error?"#dc2626":"#16a34a";
+}
+
+function connected(){
+return token && account && Date.now()<expiry;
+}
+
+function readData(name){
+try{
+const value=JSON.parse(
+localStorage.getItem("mailpro:"+account+":"+name)||"[]"
+);
+return Array.isArray(value)?value:[];
+}catch{
+return [];
+}
+}
+
+function saveData(name,value){
+if(!account)return;
+try{
+localStorage.setItem(
+"mailpro:"+account+":"+name,
+JSON.stringify(value)
+);
+}catch{
+statusMessage("Could not save local data.",true);
+}
+}
+
+function update(){
+el("sentCount").textContent=sent.length;
+el("contactCount").textContent=contacts.length;
+el("templateCount").textContent=templates.length;
+
+el("contacts").replaceChildren(
+new Option("Choose contact","")
+);
+
+contacts.forEach(email=>{
+el("contacts").add(new Option(email,email));
+});
+
+el("templates").replaceChildren(
+new Option("Choose template","")
+);
+
+templates.forEach((item,index)=>{
+el("templates").add(
+new Option(item.name,String(index))
+);
+});
+
+el("history").replaceChildren();
+
+if(!sent.length){
+el("history").textContent="No emails sent yet.";
+}
+
+sent.forEach(item=>{
+const div=document.createElement("div");
+div.className="history";
+
+const title=document.createElement("strong");
+title.textContent=item.subject;
+
+const recipient=document.createElement("p");
+recipient.textContent="To: "+item.to;
+
+const date=document.createElement("small");
+date.textContent=item.date;
+
+div.append(title,recipient,date);
+el("history").appendChild(div);
+});
+}
+
+el("theme").onclick=()=>{
+document.body.classList.toggle("dark");
+el("theme").textContent=
+document.body.classList.contains("dark")?"☀️":"🌙";
+};
+
+el("login").onclick=()=>{
+
+if(CLIENT_ID.startsWith("YOUR_")){
+alert("Website ready! Gmail connection still needs to be configured.");
+return;
+}
+
+if(!window.google?.accounts?.oauth2){
+alert("Google is loading. Please try again.");
+return;
+}
+
+if(!client){
+client=google.accounts.oauth2.initTokenClient({
+
+client_id:CLIENT_ID,
+
+scope:"openid email https://www.googleapis.com/auth/gmail.send",
+
+callback:async response=>{
+
+if(response.error||!response.access_token){
+alert("Google connection was not completed.");
+return;
+}
+
+try{
+
+const result=await fetch(
+"https://openidconnect.googleapis.com/v1/userinfo",
+{
+headers:{
+Authorization:"Bearer "+response.access_token
+}
+}
+);
+
+if(!result.ok)throw new Error();
+
+const user=await result.json();
+
+if(!user.sub||!user.email)throw new Error();
+
+account=user.sub;
+token=response.access_token;
+expiry=Date.now()+Number(response.expires_in)*1000-30000;
+
+el("account").textContent="Connected: "+user.email;
+el("login").hidden=true;
+el("logout").hidden=false;
+el("send").disabled=false;
+
+contacts=readData("contacts");
+templates=readData("templates");
+sent=readData("sent");
+
+update();
+
+statusMessage("Gmail connected successfully.");
+
+}catch{
+alert("Could not connect your Google account.");
+}
+}
+});
+}
+
+client.requestAccessToken({
+prompt:"select_account"
+});
+
+};
+
+function signout(){
+token=null;
+account=null;
+expiry=0;
+contacts=[];
+templates=[];
+sent=[];
+
+el("account").textContent="Connect your Gmail account";
+el("login").hidden=false;
+el("logout").hidden=true;
+el("send").disabled=true;
+el("composer").reset();
+
+update();
+}
+
+el("logout").onclick=()=>{
+if(!busy){
+signout();
+statusMessage("Signed out.");
+}
+};
+
+el("saveContact").onclick=()=>{
+if(!connected()){
+alert("Connect Gmail first.");
+return;
+}
+
+if(!el("to").reportValidity())return;
+
+const email=el("to").value.trim();
+
+if(!contacts.includes(email)){
+contacts.push(email);
+saveData("contacts",contacts);
+update();
+}
+};
+
+el("contacts").onchange=()=>{
+if(el("contacts").value){
+el("to").value=el("contacts").value;
+}
+};
+
+el("saveTemplate").onclick=()=>{
+if(!connected()){
+alert("Connect Gmail first.");
+return;
+}
+
+const subject=el("subject").value.trim();
+const message=el("message").value;
+
+if(!subject||!message.trim()){
+alert("Write your subject and message first.");
+return;
+}
+
+const name=prompt("Template name:");
+
+if(!name?.trim())return;
+
+templates.push({name,subject,message});
+saveData("templates",templates);
+update();
+};
+
+el("templates").onchange=()=>{
+const index=el("templates").value;
+
+if(index==="")return;
+
+const item=templates[Number(index)];
+
+el("subject").value=item.subject;
+el("message").value=item.message;
+};
+
+function base64(bytes){
+let binary="";
+
+for(let i=0;i<bytes.length;i+=8192){
+binary+=String.fromCharCode(
+...bytes.subarray(i,i+8192)
+);
+}
+
+return btoa(binary);
+}
+
+function encode(text){
+return base64(new TextEncoder().encode(text));
+}
+
+function wrap(text){
+return (text.match(/.{1,76}/g)||[]).join("\r\n");
+}
+
+function encodeSubject(text){
+let parts=[];
+let chunk="";
+
+for(const char of text){
+if(new TextEncoder().encode(chunk+char).length>42){
+parts.push(chunk);
+chunk="";
+}
+chunk+=char;
+}
+
+if(chunk)parts.push(chunk);
+
+return parts.map(part=>
+"=?UTF-8?B?"+encode(part)+"?="
+).join("\r\n ");
+}
+
+async function createEmail(to,subject,message,file){
+
+const boundary="MailPro_"+crypto.randomUUID();
+
+const lines=[
+"To: "+to,
+"Subject: "+encodeSubject(subject),
+"MIME-Version: 1.0",
+'Content-Type: multipart/mixed; boundary="'+boundary+'"',
+"",
+"--"+boundary,
+"Content-Type: text/plain; charset=UTF-8",
+"Content-Transfer-Encoding: base64",
+"",
+wrap(encode(message))
+];
+
+if(file){
+
+const bytes=new Uint8Array(await file.arrayBuffer());
+
+const filename=file.name.replace(
+/[^a-zA-Z0-9._-]/g,"_"
+).slice(0,100)||"attachment";
+
+lines.push(
+"",
+"--"+boundary,
+"Content-Type: application/octet-stream",
+"Content-Transfer-Encoding: base64",
+'Content-Disposition: attachment; filename="'+filename+'"',
+"",
+wrap(base64(bytes))
+);
+}
+
+lines.push("","--"+boundary+"--","");
+
+return encode(lines.join("\r\n"))
+.replace(/\+/g,"-")
+.replace(/\//g,"_")
+.replace(/=+$/,"");
+}
+
+el("composer").onsubmit=async event=>{
+
+event.preventDefault();
+
+if(busy)return;
+
+if(!connected()){
+el("login").hidden=false;
+statusMessage("Please reconnect Gmail.",true);
+return;
+}
+
+const to=el("to").value.trim();
+const subject=el("subject").value.trim();
+const message=el("message").value;
+const file=el("file").files[0];
+
+if(!subject||!message.trim()||/[\r\n]/.test(to+subject)){
+statusMessage("Check your email details.",true);
+return;
+}
+
+if(file&&file.size>10485760){
+statusMessage("Maximum attachment size is 10 MB.",true);
+return;
+}
+
+if(!confirm("Send this email to "+to+"?"))return;
+
+busy=true;
+el("send").disabled=true;
+el("logout").disabled=true;
+el("send").textContent="Sending...";
+
+try{
+
+const raw=await createEmail(to,subject,message,file);
+
+const result=await fetch(
+"https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+{
+method:"POST",
+headers:{
+Authorization:"Bearer "+token,
+"Content-Type":"application/json"
+},
+body:JSON.stringify({raw})
+}
+);
+
+if(result.status===401){
+token=null;
+el("login").hidden=false;
+throw new Error("Please reconnect Gmail.");
+}
+
+if(!result.ok){
+const data=await result.json();
+throw new Error(data.error?.message||"Sending failed.");
+}
+
+sent.unshift({
+to,
+subject,
+date:new Date().toLocaleString()
+});
+
+statusMessage("Email sent successfully.");
+saveData("sent",sent);
+update();
+
+el("composer").reset();
+
+}catch(error){
+
+statusMessage(
+error.message+" Check Gmail before retrying.",
+true
+);
+
+}finally{
+
+busy=false;
+el("send").disabled=!connected();
+el("logout").disabled=false;
+el("send").textContent="✈ Send Email";
+
+if(!connected())el("login").hidden=false;
+
+}
+
+};
+
+setInterval(()=>{
+if(token&&!connected()){
+el("login").hidden=false;
+el("send").disabled=true;
+statusMessage("Reconnect Gmail to continue.",true);
+}
+},15000);
+
+update();
+</script>
+
+</body>
+</html>

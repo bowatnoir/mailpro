@@ -968,6 +968,124 @@ console.error("Link generator not loaded:",e);
     sessionStorage.removeItem(KEY);
   };
 })();
+</script> 
+  <script>
+(function(){
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.textContent="☰";
+  btn.setAttribute("aria-label","Menu");
+  btn.style.cssText="position:fixed;right:16px;bottom:20px;width:52px;height:52px;border-radius:50%;border:0;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:1000;";
+
+  const panel=document.createElement("div");
+  panel.hidden=true;
+  panel.style.cssText="position:fixed;right:16px;bottom:84px;background:#fff;color:#111827;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:6px;z-index:1000;min-width:210px;";
+
+  const file=document.createElement("input");
+  file.type="file";
+  file.accept=".json,application/json";
+  file.hidden=true;
+
+  function item(label,fn){
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=label;
+    b.style.cssText="display:block;width:100%;text-align:left;background:none;border:0;color:#111827;font-size:16px;padding:12px 14px;border-radius:10px;";
+    b.onclick=function(){panel.hidden=true;fn();};
+    panel.appendChild(b);
+  }
+
+  item("💾 Save backup file",function(){
+    if(!account){alert("Connect first.");return;}
+    const data={app:"MailPro",version:1,contacts:contacts,templates:templates,sent:sent};
+    const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download="mailpro-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},10000);
+    statusMessage("Backup saved.");
+  });
+
+  item("📂 Restore backup file",function(){
+    if(!account){alert("Connect first.");return;}
+    file.click();
+  });
+
+  item("🔄 Switch account",function(){
+    if(busy)return;
+    if(account){el("logout").click();}
+    try{
+      if(client&&client.requestAccessToken){
+        client.requestAccessToken({prompt:"select_account"});
+      }else{
+        el("login").click();
+      }
+    }catch(e){
+      statusMessage("Tap Connect and choose the account.");
+    }
+  });
+
+  item("🚪 Sign out",function(){
+    if(!account){alert("You are not connected.");return;}
+    el("logout").click();
+  });
+
+  file.onchange=async function(){
+    const f=file.files[0];
+    file.value="";
+    if(!f)return;
+    if(!account){alert("Connect first.");return;}
+    if(f.size>5000000){alert("File is too big.");return;}
+    try{
+      const d=JSON.parse(await f.text());
+      if(!d||d.app!=="MailPro")throw new Error();
+      const seen=new Set(contacts.map(function(c){return String(c).toLowerCase();}));
+      let added=0;
+      (Array.isArray(d.contacts)?d.contacts:[]).forEach(function(c){
+        if(typeof c!=="string")return;
+        const e=c.trim();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return;
+        if(seen.has(e.toLowerCase()))return;
+        seen.add(e.toLowerCase());
+        contacts.push(e);
+        added++;
+      });
+      const have=new Set(templates.map(function(t){return JSON.stringify(t);}));
+      (Array.isArray(d.templates)?d.templates:[]).forEach(function(t){
+        const k=JSON.stringify(t);
+        if(!have.has(k)){have.add(k);templates.push(t);}
+      });
+      const haveSent=new Set(sent.map(function(t){return JSON.stringify(t);}));
+      (Array.isArray(d.sent)?d.sent:[]).forEach(function(t){
+        const k=JSON.stringify(t);
+        if(!haveSent.has(k)){haveSent.add(k);sent.push(t);}
+      });
+      saveData("contacts",contacts);
+      saveData("templates",templates);
+      saveData("sent",sent);
+      update();
+      statusMessage("Backup restored. New contacts added: "+added);
+    }catch(e){
+      alert("That is not a MailPro backup file.");
+    }
+  };
+
+  btn.onclick=function(ev){
+    ev.stopPropagation();
+    panel.hidden=!panel.hidden;
+  };
+  document.addEventListener("click",function(ev){
+    if(!panel.contains(ev.target))panel.hidden=true;
+  });
+
+  document.body.appendChild(btn);
+  document.body.appendChild(panel);
+  document.body.appendChild(file);
+})();
 </script>
 </body>
 </html>

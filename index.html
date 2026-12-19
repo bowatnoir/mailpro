@@ -928,6 +928,46 @@ build(emails);
 console.error("Link generator not loaded:",e);
 }
 })();
+</script> 
+  <script>
+(function(){
+  const KEY="mp";
+  try{
+    const s=JSON.parse(sessionStorage.getItem(KEY)||"null");
+    if(s&&s.token&&s.account&&Date.now()<s.expiry){
+      account=s.account;
+      token=s.token;
+      expiry=s.expiry;
+      el("account").textContent="Connected: "+s.email;
+      el("login").hidden=true;
+      el("logout").hidden=false;
+      el("send").disabled=false;
+      contacts=readData("contacts");
+      templates=readData("templates");
+      sent=readData("sent");
+      update();
+      statusMessage("Still connected.");
+    }else{
+      sessionStorage.removeItem(KEY);
+    }
+  }catch(e){
+    sessionStorage.removeItem(KEY);
+  }
+  setInterval(function(){
+    try{
+      if(token&&account&&Date.now()<expiry&&!el("logout").hidden){
+        const email=el("account").textContent.replace("Connected: ","");
+        sessionStorage.setItem(KEY,JSON.stringify({account:account,token:token,expiry:expiry,email:email}));
+      }
+    }catch(e){}
+  },1000);
+  const oldSignout=signout;
+  signout=function(){
+    sessionStorage.removeItem(KEY);
+    oldSignout();
+    sessionStorage.removeItem(KEY);
+  };
+})();
 </script>
 </body>
 </html>

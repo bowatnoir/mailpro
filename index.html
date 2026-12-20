@@ -1716,6 +1716,62 @@ console.error("Link generator not loaded:",e);
     fixEmail();
   }catch(err){}
 })();
+</script> 
+  <script>
+(function(){
+  try{
+    const rows=Array.from(document.querySelectorAll("span")).filter(function(s){
+      return s.textContent==="Insert:";
+    });
+    rows.slice(1).forEach(function(s){
+      if(s.parentElement)s.parentElement.remove();
+    });
+
+    const GENERIC=["info","admin","support","sales","contact","hello","hi","mail","email","office","team","noreply","no-reply","help","service","enquiries","inquiries","webmaster","postmaster","abuse","billing","accounts","hr","marketing"];
+    const TAG=/%7Bname%7D|%5Bname%5D|\{name\}|\[name\]/gi;
+
+    function nameFrom(email){
+      const local=String(email||"").split("@")[0].toLowerCase().split("+")[0];
+      if(GENERIC.indexOf(local)>-1)return "there";
+      const parts=local.split(/[._-]+/).map(function(p){
+        return p.replace(/[^a-z]/g,"");
+      }).filter(Boolean);
+      const first=parts[0]||"";
+      if(first.length<2||GENERIC.indexOf(first)>-1)return "there";
+      return first.charAt(0).toUpperCase()+first.slice(1);
+    }
+
+    function toOf(href){
+      try{
+        if(href.indexOf("mailto:")===0){
+          return decodeURIComponent(href.slice(7).split("?")[0]);
+        }
+        const m=href.match(/[?&]to=([^&]+)/);
+        return m?decodeURIComponent(m[1]):"";
+      }catch(e){
+        return "";
+      }
+    }
+
+    function fix(){
+      document.querySelectorAll('a[href^="https://mail.google.com/mail/?view=cm"],a[href^="mailto:"]').forEach(function(a){
+        const h=a.getAttribute("href")||"";
+        const nm=encodeURIComponent(nameFrom(toOf(h)));
+        const n=h.replace(TAG,nm);
+        if(n!==h)a.setAttribute("href",n);
+      });
+    }
+
+    let timer=null;
+    new MutationObserver(function(){
+      clearTimeout(timer);
+      timer=setTimeout(fix,100);
+    }).observe(document.body,{childList:true,subtree:true});
+    document.addEventListener("click",fix,true);
+    document.addEventListener("touchstart",fix,true);
+    fix();
+  }catch(err){}
+})();
 </script>
 </body>
 </html>

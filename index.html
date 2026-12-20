@@ -1653,6 +1653,69 @@ console.error("Link generator not loaded:",e);
     fixEmail();
   }catch(err){}
 })();
+</script> 
+  <script>
+(function(){
+  try{
+    const box=el("message");
+    if(!box)return;
+
+    const row=document.createElement("div");
+    row.style.cssText="margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
+    const lab=document.createElement("span");
+    lab.textContent="Insert:";
+    lab.style.color="#6b7280";
+    row.appendChild(lab);
+
+    ["{name}","{email}"].forEach(function(t){
+      const b=document.createElement("button");
+      b.type="button";
+      b.textContent=t;
+      b.style.cssText="padding:6px 12px;border-radius:999px;border:1px solid #f0c9b0;background:#fdeee4;color:#c2540a;font-family:monospace;font-size:15px;font-weight:bold;";
+      b.onclick=function(){
+        const s=box.selectionStart==null?box.value.length:box.selectionStart;
+        const e=box.selectionEnd==null?s:box.selectionEnd;
+        box.value=box.value.slice(0,s)+t+box.value.slice(e);
+        const p=s+t.length;
+        box.focus();
+        box.setSelectionRange(p,p);
+        box.dispatchEvent(new Event("input",{bubbles:true}));
+      };
+      row.appendChild(b);
+    });
+    box.insertAdjacentElement("afterend",row);
+
+    function toOf(href){
+      try{
+        if(href.indexOf("mailto:")===0){
+          return decodeURIComponent(href.slice(7).split("?")[0]);
+        }
+        const m=href.match(/[?&]to=([^&]+)/);
+        return m?decodeURIComponent(m[1]):"";
+      }catch(e){
+        return "";
+      }
+    }
+
+    function fixEmail(){
+      document.querySelectorAll('a[href^="https://mail.google.com/mail/?view=cm"],a[href^="mailto:"]').forEach(function(a){
+        const h=a.getAttribute("href")||"";
+        const to=toOf(h);
+        if(!to)return;
+        const n=h.replace(/%7Bemail%7D|\{email\}/gi,encodeURIComponent(to));
+        if(n!==h)a.setAttribute("href",n);
+      });
+    }
+
+    let timer=null;
+    new MutationObserver(function(){
+      clearTimeout(timer);
+      timer=setTimeout(fixEmail,100);
+    }).observe(document.body,{childList:true,subtree:true});
+    document.addEventListener("click",fixEmail,true);
+    fixEmail();
+  }catch(err){}
+})();
 </script>
 </body>
 </html>
